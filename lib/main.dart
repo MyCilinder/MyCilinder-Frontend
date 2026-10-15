@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import 'screens/play_video_screen.dart';
+import 'screens/login_screen.dart';
 
 void main() {
   runApp(const MyApp());
@@ -11,12 +11,13 @@ class MyApp extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
-      title: 'Video Player Demo',
+      title: 'MyCilinder',
       debugShowCheckedModeBanner: false,
       theme: ThemeData(
-        colorScheme: ColorScheme.fromSeed(seedColor: Colors.deepPurple),
+        colorScheme: ColorScheme.fromSeed(seedColor: Color(0xFF6B6B6B)),
+        scaffoldBackgroundColor: Color(0xFFF4EFE6),
       ),
-      home: const PlayVideoScreen(),
+      home: const LoginScreen(),
     );
   }
 }
