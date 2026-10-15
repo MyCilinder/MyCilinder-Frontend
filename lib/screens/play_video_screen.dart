@@ -51,7 +51,7 @@ class _PlayVideoScreenState extends State<PlayVideoScreen> {
                   children: [
                     Expanded(
                       child: Text(
-                        'Mariposa teniendo relaciones super extremas con una flor - Muy grafico',
+                        'Mariposa teniendo relaciones extremas con una flor - Muy grafico',
                         style: TextStyle(
                           fontSize: 18,
                           fontWeight: FontWeight.w600,
