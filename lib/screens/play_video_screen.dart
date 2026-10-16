@@ -199,6 +199,7 @@ class _PlayVideoScreenState extends State<PlayVideoScreen> {
                     color: textColor,
                   ),
                 ),
+                Divider(),
                 const SizedBox(height: 10),
                 const CommentTile(
                   username: 'Diego Alonso Martin',

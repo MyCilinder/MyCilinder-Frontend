@@ -1,7 +1,8 @@
-import 'dart:ui';
 import 'package:flutter/material.dart';
 import '../widgets/video_card.dart';
+import '../widgets/bottom_nav_bar.dart';
 import 'login_screen.dart';
+import 'my_videos_screen.dart';
 
 class FeedScreen extends StatelessWidget {
   const FeedScreen({super.key, this.userName = ''});
@@ -164,86 +165,19 @@ class FeedScreen extends StatelessWidget {
       ),
 
       // hudbar: transparente con desenfoque (el contenido pasa por debajo)
-      bottomNavigationBar: ClipRect(
-        child: BackdropFilter(
-          filter: ImageFilter.blur(sigmaX: 20, sigmaY: 20),
-          child: Container(
-            decoration: BoxDecoration(
-              color: Color(0xFFEAE4D9).withValues(alpha: 0.55),
-              border: Border(
-                top: BorderSide(
-                    color: Color(0xFFD9D2C5).withValues(alpha: 0.6)),
-              ),
+      bottomNavigationBar: BottomNavBar(
+        currentIndex: 0,
+        onFeedTap: () {
+          // ya estamos en Feed, no hace nada jijijija
+        },
+        onMyVideosTap: () {
+          Navigator.pushReplacement(
+            context,
+            MaterialPageRoute(
+              builder: (_) => MyVideosScreen(userName: userName),
             ),
-            child: SafeArea(
-              top: false,
-              child: SizedBox(
-                height: 64,
-                child: Row(
-                  children: [
-                    // boton de feed (seleccionado: ícono relleno y blanco)
-                    Expanded(
-                      child: InkWell(
-                        onTap: () {
-                          // en esta pantalla no hace nada jijijija
-                        },
-                        child: const Column(
-                          mainAxisAlignment: MainAxisAlignment.center,
-                          children: [
-                            Icon(
-                              Icons.home_rounded,
-                              color: Colors.white,
-                              shadows: [
-                                Shadow(color: Color(0x40000000), blurRadius: 6),
-                              ],
-                            ),
-                            SizedBox(height: 2),
-                            Text(
-                              'Feed',
-                              style: TextStyle(
-                                fontSize: 12,
-                                color: Colors.white,
-                                fontWeight: FontWeight.w600,
-                                shadows: [
-                                  Shadow(color: Color(0x40000000), blurRadius: 6),
-                                ],
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ),
-
-                    // boton de mis videos (no seleccionado: solo el contorno)
-                    Expanded(
-                      child: InkWell(
-                        onTap: () {
-                          // DARIO CONECTA LA CHINGADERA AQUI
-                        },
-                        child: const Column(
-                          mainAxisAlignment: MainAxisAlignment.center,
-                          children: [
-                            Icon(Icons.video_library_outlined,
-                                color: Color(0xFF7A746B)),
-                            SizedBox(height: 2),
-                            Text(
-                              'Mis videos',
-                              style: TextStyle(
-                                fontSize: 12,
-                                color: Color(0xFF7A746B),
-                                fontWeight: FontWeight.w400,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ),
-          ),
-        ),
+          );
+        },
       ),
     );
   }

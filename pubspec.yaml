@@ -36,6 +36,7 @@ dependencies:
   cupertino_icons: ^1.0.8
   video_player: ^2.14.1
   chewie: ^1.17.2
+  file_picker: ^13.1.0
 
 dev_dependencies:
   flutter_test:
