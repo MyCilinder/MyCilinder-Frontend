@@ -42,7 +42,32 @@ class _LoginScreenState extends State<LoginScreen> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                
+                //logo: cuadro con icono de play + nombre
+                Row(
+                  children: [
+                    Container(
+                      width: 40,
+                      height: 30,
+                      decoration: BoxDecoration(
+                        color: Color(0xFF6B6B6B),
+                        borderRadius: BorderRadius.circular(8),
+                      ),
+                      child: const Icon(Icons.play_arrow_rounded,
+                          color: Colors.white, size: 24),
+                    ),
+                    const SizedBox(width: 8),
+                    const Text(
+                      'MyCilinder',
+                      style: TextStyle(
+                        fontSize: 26,
+                        fontWeight: FontWeight.w700,
+                        color: Color(0xFF1E1E1E),
+                        letterSpacing: -0.5,
+                      ),
+                    ),
+                  ],
+                ),
+
                 const SizedBox(height: 40),
 
                 //bienvenida
