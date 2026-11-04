@@ -1,5 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:file_picker/file_picker.dart';
+import 'package:provider/provider.dart';
+import '../models/video.dart';
+import '../providers/video_provider.dart';
 import '../widgets/bottom_nav_bar.dart';
 import '../widgets/video_card.dart';
 import 'feed_screen.dart';
@@ -64,15 +67,16 @@ class _MyVideosScreenState extends State<MyVideosScreen> {
                 bottom: MediaQuery.of(ctx).viewInsets.bottom,
               ),
               child: Container(
-                decoration: BoxDecoration(
+                decoration: const BoxDecoration(
                   color: Color(0xFFF4EFE6),
                   borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
                 ),
-                padding: EdgeInsets.fromLTRB(20, 12, 20, 32),
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
+                child: SingleChildScrollView(
+                  padding: const EdgeInsets.fromLTRB(20, 12, 20, 32),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
                     Center(
                       child: Container(
                         width: 40,
@@ -226,6 +230,16 @@ class _MyVideosScreenState extends State<MyVideosScreen> {
                       width: double.infinity,
                       child: ElevatedButton(
                         onPressed: () {
+                          context.read<VideoProvider>().saveUploadedVideo(
+                                Video(
+                                  title: titleController.text,
+                                  description: descriptionController.text,
+                                  channel: widget.userName.isNotEmpty
+                                      ? widget.userName
+                                      : 'Mi canal',
+                                  videoUrl: selectedFilePath ?? '',
+                                ),
+                              );
                           Navigator.pop(ctx);
                         },
                         style: ElevatedButton.styleFrom(
@@ -249,7 +263,8 @@ class _MyVideosScreenState extends State<MyVideosScreen> {
                   ],
                 ),
               ),
-            );
+            ),
+          );
           },
         );
       },
