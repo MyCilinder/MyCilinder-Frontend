@@ -205,27 +205,33 @@ class _PlayVideoScreenState extends State<PlayVideoScreen> {
                   username: 'Diego Alonso Martin',
                   comment: 'Que rico, sube mas pofavor.',
                 ),
+                Divider(endIndent: 300),
                 const CommentTile(
                   username: 'Juan_perez',
                   comment: 'No puedo creer lo que acabo de ver, la naturaleza es increíblemente salvaje y gráfica. Definitivamente no apto para sensibles.',
                 ),
+                Divider(endIndent: 300),
                 const CommentTile(
                   username: 'Diego Alonso Martin',
                   comment:
                       'Dia 2, pidiendo que suban mas videos ricos de mariposa.',
                 ),
+                Divider(endIndent: 300),
                 const CommentTile(
                   username: 'Diego Alonso Martin',
                   comment: 'Dia 100, pidiendo que suban mas videos ricos de mariposa. Ya no aguanto mas',
                 ),
+                Divider(endIndent: 300),
                 const CommentTile(
                   username: 'biologo_fan',
                   comment: 'Excelente toma de la mariposa polinizando la flor en cámara lenta.',
                 ),
+                Divider(endIndent: 300),
                 const CommentTile(
                   username: 'biologo_fan',
                   comment: 'Excelente toma de la mariposa polinizando la flor en cámara lenta.',
                 ),
+                Divider(endIndent: 300),
                 const CommentTile(
                   username: 'biologo_fan',
                   comment: 'Excelente toma de la mariposa polinizando la flor en cámara lenta.',
