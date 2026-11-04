@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import '../widgets/video_card.dart';
 import '../widgets/bottom_nav_bar.dart';
-import 'login_screen.dart';
+import 'account_screen.dart';
 import 'my_videos_screen.dart';
 
 class FeedScreen extends StatelessWidget {
@@ -89,12 +89,12 @@ class FeedScreen extends StatelessWidget {
                     ),
                     const Spacer(),
 
-                    // perfil: círculo con ícono de persona, regresa al login
+                    // perfil
                     GestureDetector(
                       onTap: () {
-                        Navigator.pushReplacement(
+                        Navigator.push(
                           context,
-                          MaterialPageRoute(builder: (_) => const LoginScreen()),
+                          MaterialPageRoute(builder: (_) => const AccountScreen()),
                         );
                       },
                       child: CircleAvatar(
