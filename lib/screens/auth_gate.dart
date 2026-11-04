@@ -20,13 +20,19 @@ class AuthGate extends StatelessWidget {
         // sin sesion login
         if (!snapshot.hasData) {
           return SignInScreen(
-            // google
+            // correo y google
             providers: [
+              EmailAuthProvider(),
               GoogleProvider(clientId: googleClientId),
             ],
 
-            // sin registrarse
-            showAuthActionSwitch: false,
+            // boton relleno
+            styles: const {
+              EmailFormStyle(signInButtonVariant: ButtonVariant.filled),
+            },
+
+            // ver contrasena
+            showPasswordVisibilityToggle: true,
 
             // alto logo
             headerMaxExtent: 120,
@@ -41,11 +47,13 @@ class AuthGate extends StatelessWidget {
 
             // subtitulo
             subtitleBuilder: (context, action) {
-              return const Padding(
-                padding: EdgeInsets.only(bottom: 12),
+              return Padding(
+                padding: const EdgeInsets.only(bottom: 12),
                 child: Text(
-                  'Entra con tu cuenta de Google para continuar',
-                  style: TextStyle(
+                  action == AuthAction.signIn
+                      ? 'Inicia sesión para continuar'
+                      : 'Crea tu cuenta para empezar',
+                  style: const TextStyle(
                     fontSize: 15,
                     color: Color(0xFF7A746B),
                   ),
