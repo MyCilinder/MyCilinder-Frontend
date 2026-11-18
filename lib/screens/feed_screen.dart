@@ -1,4 +1,8 @@
 import 'package:flutter/material.dart';
+import '../models/video_summary.dart';
+import '../repositories/video_repository.dart';
+import '../services/api_exception.dart';
+import '../utils/format.dart';
 import '../widgets/video_card.dart';
 import '../widgets/bottom_nav_bar.dart';
 import '../services/cognito_auth.dart';
@@ -6,49 +10,93 @@ import 'account_screen.dart';
 import 'cognito_account_screen.dart';
 import 'my_videos_screen.dart';
 
-class FeedScreen extends StatelessWidget {
+class FeedScreen extends StatefulWidget {
   const FeedScreen({super.key, this.userName = ''});
 
   final String userName;
 
-  //mierda hardcodeada para videos
-  static const List<Map<String, String>> _videos = [
-    {
-      'thumbnail': 'https://picsum.photos/seed/road/640/360',
-      'title': 'Viajando por Andorra',
-      'channel': 'Deroo Travel',
-      'views': '256K vistas',
-      'time': 'hace 2 horas',
-    },
-    {
-      'thumbnail': 'https://picsum.photos/seed/livingroom/640/360',
-      'title': 'Contenido Slow-Living',
-      'channel': 'Jony Samher',
-      'views': '2.7K vistas',
-      'time': 'hace 1 hora',
-    },
-    {
-      'thumbnail': 'https://picsum.photos/seed/mountain/640/360',
-      'title': 'Amanecer en las montañas',
-      'channel': 'Nature Lab',
-      'views': '48K vistas',
-      'time': 'hace 5 horas',
-    },
-    {
-      'thumbnail': 'https://picsum.photos/seed/coffee/640/360',
-      'title': 'Cómo preparar el café perfecto',
-      'channel': 'Morning Brew',
-      'views': '91K vistas',
-      'time': 'hace 1 día',
-    },
-    {
-      'thumbnail': 'https://picsum.photos/seed/city/640/360',
-      'title': 'Una noche en la ciudad',
-      'channel': 'Urban Walks',
-      'views': '12K vistas',
-      'time': 'hace 3 días',
-    },
-  ];
+  @override
+  State<FeedScreen> createState() => _FeedScreenState();
+}
+
+class _FeedScreenState extends State<FeedScreen> {
+  final _repo = VideoRepository.instance;
+
+  // orden
+  FeedSort _sort = FeedSort.recent;
+
+  // lista
+  final List<VideoSummary> _videos = [];
+  String? _cursor;
+  bool _hasMore = false;
+  bool _loading = true;
+  bool _loadingMore = false;
+  String? _error;
+
+  // evita respuestas viejas
+  int _request = 0;
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  // primera pagina
+  Future<void> _load() async {
+    final request = ++_request;
+    setState(() {
+      _loading = true;
+      _error = null;
+    });
+    try {
+      final page = await _repo.feed(sort: _sort);
+      if (!mounted || request != _request) return;
+      setState(() {
+        _videos
+          ..clear()
+          ..addAll(page.items);
+        _cursor = page.nextCursor;
+        _hasMore = page.hasMore;
+        _loading = false;
+      });
+    } on ApiException catch (e) {
+      if (!mounted || request != _request) return;
+      setState(() {
+        _error = e.message;
+        _loading = false;
+      });
+    }
+  }
+
+  // siguiente pagina
+  Future<void> _loadMore() async {
+    if (_loading || _loadingMore || !_hasMore) return;
+    final request = _request;
+    setState(() => _loadingMore = true);
+    try {
+      final page = await _repo.feed(sort: _sort, cursor: _cursor);
+      if (!mounted || request != _request) return;
+      setState(() {
+        _videos.addAll(page.items);
+        _cursor = page.nextCursor;
+        _hasMore = page.hasMore;
+      });
+    } on ApiException catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(e.message)));
+    } finally {
+      if (mounted) setState(() => _loadingMore = false);
+    }
+  }
+
+  // cambiar orden
+  void _changeSort(FeedSort sort) {
+    if (sort == _sort) return;
+    setState(() => _sort = sort);
+    _load();
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -60,113 +108,185 @@ class FeedScreen extends StatelessWidget {
       //cuerpo
       body: SafeArea(
         bottom: false,
-        child: CustomScrollView(
-          slivers: [
-            // header
-            SliverToBoxAdapter(
-              child: Padding(
-                padding: const EdgeInsets.fromLTRB(16, 12, 16, 20),
-                child: Row(
-                  children: [
-                    // logo: cuadro con ícono de play + nombre
-                    Container(
-                      width: 30,
-                      height: 22,
-                      decoration: BoxDecoration(
-                        color: Color(0xFF6B6B6B),
-                        borderRadius: BorderRadius.circular(6),
-                      ),
-                      child: const Icon(Icons.play_arrow_rounded,
-                          color: Colors.white, size: 18),
-                    ),
-                    const SizedBox(width: 6),
-                    const Text(
-                      'MyCilinder',
-                      style: TextStyle(
-                        fontSize: 20,
-                        fontWeight: FontWeight.w700,
-                        color: Color(0xFF1E1E1E),
-                        letterSpacing: -0.5,
-                      ),
-                    ),
-                    const Spacer(),
-
-                    // perfil
-                    GestureDetector(
-                      onTap: () {
-                        Navigator.push(
-                          context,
-                          MaterialPageRoute(
-                            builder: (_) => CognitoAuth.instance.isLoggedIn
-                                ? const CognitoAccountScreen()
-                                : const AccountScreen(),
+        child: RefreshIndicator(
+          // jalar para recargar
+          onRefresh: _load,
+          child: NotificationListener<ScrollNotification>(
+            // cargar mas al llegar abajo
+            onNotification: (notification) {
+              if (notification.metrics.extentAfter < 400) _loadMore();
+              return false;
+            },
+            child: CustomScrollView(
+              physics: const AlwaysScrollableScrollPhysics(),
+              slivers: [
+                // header
+                SliverToBoxAdapter(
+                  child: Padding(
+                    padding: const EdgeInsets.fromLTRB(16, 12, 16, 20),
+                    child: Row(
+                      children: [
+                        // logo: cuadro con ícono de play + nombre
+                        Container(
+                          width: 30,
+                          height: 22,
+                          decoration: BoxDecoration(
+                            color: Color(0xFF6B6B6B),
+                            borderRadius: BorderRadius.circular(6),
                           ),
-                        );
-                      },
-                      child: CircleAvatar(
-                        radius: 17,
-                        backgroundColor: Color(0xFFD9D2C5),
-                        child: const Icon(
-                          Icons.person,
-                          size: 22,
-                          color: Color(0xFF1E1E1E),
+                          child: const Icon(Icons.play_arrow_rounded,
+                              color: Colors.white, size: 18),
                         ),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ),
+                        const SizedBox(width: 6),
+                        const Text(
+                          'MyCilinder',
+                          style: TextStyle(
+                            fontSize: 20,
+                            fontWeight: FontWeight.w700,
+                            color: Color(0xFF1E1E1E),
+                            letterSpacing: -0.5,
+                          ),
+                        ),
+                        const Spacer(),
 
-
-            //barra de busqueda
-            SliverToBoxAdapter(
-              child: Padding(
-                padding: const EdgeInsets.fromLTRB(16, 0, 16, 18),
-                child: TextField(
-                  style: const TextStyle(color: Color(0xFF1E1E1E)),
-                  decoration: InputDecoration(
-                    hintText: 'Buscar en MyCilinder',
-                    hintStyle: const TextStyle(color: Color(0xFF7A746B)),
-                    prefixIcon: const Icon(Icons.search,
-                        color: Color(0xFF7A746B)),
-                    filled: true,
-                    fillColor: Color(0xFFEAE4D9),
-                    isDense: true,
-                    contentPadding: const EdgeInsets.symmetric(vertical: 11),
-                    enabledBorder: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(12),
-                      borderSide: const BorderSide(color: Color(0xFFD9D2C5)),
-                    ),
-                    focusedBorder: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(12),
-                      borderSide: const BorderSide(color: Color(0xFF6B6B6B)),
+                        // perfil
+                        GestureDetector(
+                          onTap: () {
+                            Navigator.push(
+                              context,
+                              MaterialPageRoute(
+                                builder: (_) => CognitoAuth.instance.isLoggedIn
+                                    ? const CognitoAccountScreen()
+                                    : const AccountScreen(),
+                              ),
+                            );
+                          },
+                          child: CircleAvatar(
+                            radius: 17,
+                            backgroundColor: Color(0xFFD9D2C5),
+                            child: const Icon(
+                              Icons.person,
+                              size: 22,
+                              color: Color(0xFF1E1E1E),
+                            ),
+                          ),
+                        ),
+                      ],
                     ),
                   ),
                 ),
-              ),
-            ),
 
-            // ---------- Lista de videos (usa VideoCard) ----------
-            SliverPadding(
-              // abajo: alto de la hudbar + 12, para que el último video no quede tapado
-              padding: EdgeInsets.fromLTRB(
-                  16, 0, 16, MediaQuery.of(context).padding.bottom + 12),
-              sliver: SliverList.builder(
-                itemCount: _videos.length,
-                itemBuilder: (context, index) {
-                  final video = _videos[index];
-                  return VideoCard(
-                    thumbnailUrl: video['thumbnail']!,
-                    title: video['title']!,
-                    channelName: video['channel']!,
-                    views: video['views']!,
-                    timeAgo: video['time']!,
-                  );
-                },
-              ),
+                //barra de busqueda
+                SliverToBoxAdapter(
+                  child: Padding(
+                    padding: const EdgeInsets.fromLTRB(16, 0, 16, 14),
+                    child: TextField(
+                      style: const TextStyle(color: Color(0xFF1E1E1E)),
+                      decoration: InputDecoration(
+                        hintText: 'Buscar en MyCilinder',
+                        hintStyle: const TextStyle(color: Color(0xFF7A746B)),
+                        prefixIcon: const Icon(Icons.search,
+                            color: Color(0xFF7A746B)),
+                        filled: true,
+                        fillColor: Color(0xFFEAE4D9),
+                        isDense: true,
+                        contentPadding:
+                            const EdgeInsets.symmetric(vertical: 11),
+                        enabledBorder: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(12),
+                          borderSide:
+                              const BorderSide(color: Color(0xFFD9D2C5)),
+                        ),
+                        focusedBorder: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(12),
+                          borderSide:
+                              const BorderSide(color: Color(0xFF6B6B6B)),
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+
+                // chips de orden
+                SliverToBoxAdapter(
+                  child: Padding(
+                    padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+                    child: Row(
+                      children: [
+                        for (final sort in FeedSort.values) ...[
+                          _SortChip(
+                            label: sort.label,
+                            selected: sort == _sort,
+                            onTap: () => _changeSort(sort),
+                          ),
+                          const SizedBox(width: 8),
+                        ],
+                      ],
+                    ),
+                  ),
+                ),
+
+                // cargando
+                if (_loading)
+                  const SliverToBoxAdapter(
+                    child: Padding(
+                      padding: EdgeInsets.only(top: 48),
+                      child: Center(child: CircularProgressIndicator()),
+                    ),
+                  )
+
+                // error
+                else if (_error != null)
+                  SliverToBoxAdapter(
+                    child: _FeedMessage(
+                      icon: Icons.cloud_off_rounded,
+                      text: _error!,
+                      action: 'Reintentar',
+                      onAction: _load,
+                    ),
+                  )
+
+                // vacio
+                else if (_videos.isEmpty)
+                  const SliverToBoxAdapter(
+                    child: _FeedMessage(
+                      icon: Icons.video_library_outlined,
+                      text: 'Todavía no hay videos.',
+                    ),
+                  )
+
+                // lista de videos
+                else
+                  SliverPadding(
+                    // abajo: alto de la hudbar + 12, para que el último video no quede tapado
+                    padding: EdgeInsets.fromLTRB(
+                        16, 0, 16, MediaQuery.of(context).padding.bottom + 12),
+                    sliver: SliverList.builder(
+                      itemCount: _videos.length + (_hasMore ? 1 : 0),
+                      itemBuilder: (context, index) {
+                        // cargando mas
+                        if (index == _videos.length) {
+                          return const Padding(
+                            padding: EdgeInsets.all(16),
+                            child: Center(child: CircularProgressIndicator()),
+                          );
+                        }
+                        final video = _videos[index];
+                        return VideoCard(
+                          videoId: video.id,
+                          thumbnailUrl: video.thumbnailUrl,
+                          title: video.title,
+                          channelName: video.creatorName,
+                          views: viewsLabel(video.viewCount),
+                          timeAgo: timeAgo(video.publishedAt),
+                          durationSeconds: video.durationSeconds,
+                        );
+                      },
+                    ),
+                  ),
+              ],
             ),
-          ],
+          ),
         ),
       ),
 
@@ -180,10 +300,96 @@ class FeedScreen extends StatelessWidget {
           Navigator.pushReplacement(
             context,
             MaterialPageRoute(
-              builder: (_) => MyVideosScreen(userName: userName),
+              builder: (_) => MyVideosScreen(userName: widget.userName),
             ),
           );
         },
+      ),
+    );
+  }
+}
+
+// chip de orden
+class _SortChip extends StatelessWidget {
+  const _SortChip({
+    required this.label,
+    required this.selected,
+    required this.onTap,
+  });
+
+  final String label;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return GestureDetector(
+      onTap: onTap,
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 150),
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+        decoration: BoxDecoration(
+          // seleccionado blanco
+          color: selected ? Colors.white : const Color(0xFFEAE4D9),
+          borderRadius: BorderRadius.circular(20),
+          border: Border.all(
+            color: selected ? Colors.white : const Color(0xFFD9D2C5),
+          ),
+          boxShadow: selected
+              ? const [
+                  BoxShadow(
+                    color: Color(0x14000000),
+                    blurRadius: 6,
+                    offset: Offset(0, 2),
+                  ),
+                ]
+              : null,
+        ),
+        child: Text(
+          label,
+          style: TextStyle(
+            fontSize: 14,
+            color: selected
+                ? const Color(0xFF1E1E1E)
+                : const Color(0xFF7A746B),
+            fontWeight: selected ? FontWeight.w600 : FontWeight.w400,
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+// mensaje de estado
+class _FeedMessage extends StatelessWidget {
+  const _FeedMessage({
+    required this.icon,
+    required this.text,
+    this.action,
+    this.onAction,
+  });
+
+  final IconData icon;
+  final String text;
+  final String? action;
+  final VoidCallback? onAction;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(32, 48, 32, 0),
+      child: Column(
+        children: [
+          Icon(icon, size: 40, color: const Color(0xFF7A746B)),
+          const SizedBox(height: 12),
+          Text(
+            text,
+            textAlign: TextAlign.center,
+            style: const TextStyle(color: Color(0xFF7A746B)),
+          ),
+          if (action != null)
+            TextButton(onPressed: onAction, child: Text(action!)),
+        ],
       ),
     );
   }

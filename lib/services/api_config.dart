@@ -20,4 +20,8 @@ class ApiConfig {
 
   // tiempo maximo
   static const Duration timeout = Duration(seconds: 15);
+
+  // feed falso mientras no exista catalog
+  static const bool fakeCatalog =
+      bool.fromEnvironment('FAKE_CATALOG', defaultValue: true);
 }
