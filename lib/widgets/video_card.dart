@@ -10,6 +10,7 @@ class VideoCard extends StatelessWidget {
     required this.channelName,
     required this.views,
     required this.timeAgo,
+    this.videoId,
   });
 
   final String thumbnailUrl;
@@ -17,6 +18,7 @@ class VideoCard extends StatelessWidget {
   final String channelName;
   final String views;
   final String timeAgo;
+  final String? videoId;
 
   @override
   Widget build(BuildContext context) {
@@ -25,7 +27,11 @@ class VideoCard extends StatelessWidget {
       onTap: () {
         Navigator.push(
           context,
-          MaterialPageRoute(builder: (_) => const PlayVideoScreen()),
+          MaterialPageRoute(
+            builder: (_) => videoId != null
+                ? PlayVideoScreen(videoId: videoId!)
+                : const PlayVideoScreen(),
+          ),
         );
       },
       child: Padding(
