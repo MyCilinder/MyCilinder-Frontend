@@ -2,6 +2,9 @@ import 'package:firebase_auth/firebase_auth.dart' hide EmailAuthProvider;
 import 'package:firebase_ui_auth/firebase_ui_auth.dart';
 import 'package:firebase_ui_oauth_google/firebase_ui_oauth_google.dart';
 import 'package:flutter/material.dart';
+import '../services/cognito_auth.dart';
+import '../widgets/app_logo.dart';
+import 'cognito_login_screen.dart';
 import 'feed_screen.dart';
 
 // id google
@@ -13,7 +16,24 @@ class AuthGate extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    // ver sesion
+    // ver sesion cognito
+    return ListenableBuilder(
+      listenable: CognitoAuth.instance,
+      builder: (context, _) {
+        final cognito = CognitoAuth.instance;
+
+        // con cognito feed
+        if (cognito.isLoggedIn) {
+          return FeedScreen(userName: cognito.displayName);
+        }
+
+        return _firebaseGate();
+      },
+    );
+  }
+
+  // ver sesion firebase
+  Widget _firebaseGate() {
     return StreamBuilder<User?>(
       stream: FirebaseAuth.instance.authStateChanges(),
       builder: (context, snapshot) {
@@ -41,7 +61,7 @@ class AuthGate extends StatelessWidget {
             headerBuilder: (context, constraints, shrinkOffset) {
               return const Padding(
                 padding: EdgeInsets.fromLTRB(28, 40, 28, 0),
-                child: _Logo(),
+                child: AppLogo(),
               );
             },
 
@@ -63,18 +83,34 @@ class AuthGate extends StatelessWidget {
 
             // terminos
             footerBuilder: (context, action) {
-              return const Padding(
-                padding: EdgeInsets.only(top: 16),
-                child: Text(
-                  'Al iniciar sesión aceptas nuestros términos y condiciones.',
-                  style: TextStyle(fontSize: 12, color: Color(0xFF7A746B)),
+              return Padding(
+                padding: const EdgeInsets.only(top: 16),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    // boton cognito
+                    OutlinedButton(
+                      onPressed: () {
+                        Navigator.of(context).push(MaterialPageRoute(
+                          builder: (_) => const CognitoLoginScreen(),
+                        ));
+                      },
+                      child: const Text('Entrar con cuenta MyCilinder'),
+                    ),
+                    const SizedBox(height: 16),
+
+                    const Text(
+                      'Al iniciar sesión aceptas nuestros términos y condiciones.',
+                      style: TextStyle(fontSize: 12, color: Color(0xFF7A746B)),
+                    ),
+                  ],
                 ),
               );
             },
 
             // logo lado
             sideBuilder: (context, shrinkOffset) {
-              return const Center(child: _Logo());
+              return const Center(child: AppLogo());
             },
           );
         }
@@ -86,40 +122,6 @@ class AuthGate extends StatelessWidget {
             : (user.email ?? '').split('@').first;
         return FeedScreen(userName: name);
       },
-    );
-  }
-}
-
-// logo
-class _Logo extends StatelessWidget {
-  const _Logo();
-
-  @override
-  Widget build(BuildContext context) {
-    return Row(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        Container(
-          width: 40,
-          height: 30,
-          decoration: BoxDecoration(
-            color: const Color(0xFF6B6B6B),
-            borderRadius: BorderRadius.circular(8),
-          ),
-          child: const Icon(Icons.play_arrow_rounded,
-              color: Colors.white, size: 24),
-        ),
-        const SizedBox(width: 8),
-        const Text(
-          'MyCilinder',
-          style: TextStyle(
-            fontSize: 26,
-            fontWeight: FontWeight.w700,
-            color: Color(0xFF1E1E1E),
-            letterSpacing: -0.5,
-          ),
-        ),
-      ],
     );
   }
 }

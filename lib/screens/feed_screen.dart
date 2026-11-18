@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 import '../widgets/video_card.dart';
 import '../widgets/bottom_nav_bar.dart';
+import '../services/cognito_auth.dart';
 import 'account_screen.dart';
+import 'cognito_account_screen.dart';
 import 'my_videos_screen.dart';
 
 class FeedScreen extends StatelessWidget {
@@ -94,7 +96,11 @@ class FeedScreen extends StatelessWidget {
                       onTap: () {
                         Navigator.push(
                           context,
-                          MaterialPageRoute(builder: (_) => const AccountScreen()),
+                          MaterialPageRoute(
+                            builder: (_) => CognitoAuth.instance.isLoggedIn
+                                ? const CognitoAccountScreen()
+                                : const AccountScreen(),
+                          ),
                         );
                       },
                       child: CircleAvatar(

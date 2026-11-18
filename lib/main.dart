@@ -7,6 +7,7 @@ import 'screens/login_screen.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'firebase_options.dart';
 import 'screens/auth_gate.dart';
+import 'services/cognito_auth.dart';
 
 void main() async {
   // inicia firebase
@@ -16,6 +17,9 @@ void main() async {
   await Firebase.initializeApp(
     options: DefaultFirebaseOptions.currentPlatform,
   );
+
+  // sesion cognito
+  await CognitoAuth.instance.load();
 
   runApp(
     ChangeNotifierProvider(
