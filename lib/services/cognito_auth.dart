@@ -21,12 +21,20 @@ class CognitoAuth extends ChangeNotifier {
 
   StoredTokens? _tokens;
   Future<bool>? _refreshing;
+  String? _profileName;
 
   // hay sesion
   bool get isLoggedIn => _tokens != null;
 
-  // nombre del token
-  String get displayName => _claim('name') ?? '';
+  // nombre del perfil o del token
+  String get displayName => _profileName ?? _claim('name') ?? '';
+
+  // nombre nuevo del perfil
+  void setProfileName(String name) {
+    if (name == _profileName) return;
+    _profileName = name;
+    notifyListeners();
+  }
 
   // correo del token
   String get email => _claim('email') ?? '';
@@ -84,6 +92,7 @@ class CognitoAuth extends ChangeNotifier {
       refreshToken: json['refreshToken'] as String,
       expiresAt: _expiresAt(json['expiresIn']),
     );
+    _profileName = null;
     await _storage.write(_tokens!);
     notifyListeners();
   }
@@ -144,6 +153,7 @@ class CognitoAuth extends ChangeNotifier {
   // borrar sesion
   Future<void> _clearSession() async {
     _tokens = null;
+    _profileName = null;
     await _storage.clear();
     notifyListeners();
   }

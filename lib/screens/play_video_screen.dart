@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../widgets/comment_tile.dart';
+import '../widgets/require_account.dart';
 import '../widgets/video_player.dart';
 
 class PlayVideoScreen extends StatefulWidget {
@@ -119,7 +120,9 @@ class _PlayVideoScreenState extends State<PlayVideoScreen> {
                               vertical: 8,
                             ),
                             constraints: const BoxConstraints(),
-                            onPressed: () {
+                            onPressed: () async {
+                              // solo cuenta mycilinder
+                              if (!await requireAccount(context)) return;
                               setState(() {
                                 _isLiked = !_isLiked;
                               });

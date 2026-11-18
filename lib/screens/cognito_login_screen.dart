@@ -1,7 +1,9 @@
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 
 import '../services/api_exception.dart';
 import '../services/cognito_auth.dart';
+import '../services/profile_service.dart';
 import '../widgets/auth_layout.dart';
 import 'cognito_confirm_screen.dart';
 import 'cognito_register_screen.dart';
@@ -50,6 +52,14 @@ class _CognitoLoginScreenState extends State<CognitoLoginScreen> {
 
     try {
       await CognitoAuth.instance.login(email: email, password: password);
+
+      // una sola sesion
+      if (FirebaseAuth.instance.currentUser != null) {
+        await FirebaseAuth.instance.signOut();
+      }
+
+      // nombre del perfil
+      ProfileService().get().ignore();
 
       // volver al inicio
       if (!mounted) return;

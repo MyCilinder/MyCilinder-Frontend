@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 import '../models/video.dart';
 import '../providers/video_provider.dart';
 import '../widgets/bottom_nav_bar.dart';
+import '../widgets/require_account.dart';
 import '../widgets/video_card.dart';
 import 'feed_screen.dart';
 
@@ -332,7 +333,12 @@ class _MyVideosScreenState extends State<MyVideosScreen> {
                   children: [
                     Expanded(
                       child: ElevatedButton.icon(
-                        onPressed: _showUploadModal,
+                        onPressed: () async {
+                          // solo cuenta mycilinder
+                          if (await requireAccount(context)) {
+                            _showUploadModal();
+                          }
+                        },
                         icon: const Icon(Icons.upload_rounded, size: 18),
                         label: const Text('Subir video'),
                         style: ElevatedButton.styleFrom(

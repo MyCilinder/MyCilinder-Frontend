@@ -8,6 +8,7 @@ import 'package:flutter_localizations/flutter_localizations.dart';
 import 'firebase_options.dart';
 import 'screens/auth_gate.dart';
 import 'services/cognito_auth.dart';
+import 'services/profile_service.dart';
 
 void main() async {
   // inicia firebase
@@ -20,6 +21,9 @@ void main() async {
 
   // sesion cognito
   await CognitoAuth.instance.load();
+
+  // nombre del perfil
+  if (CognitoAuth.instance.isLoggedIn) ProfileService().get().ignore();
 
   runApp(
     ChangeNotifierProvider(
