@@ -52,6 +52,8 @@ class ApiProblem implements Exception {
   bool get isNotFound => status == 404 || type == '/problems/not-found';
   bool get isConflict => status == 409 || type == '/problems/conflict';
   bool get isRateLimited => status == 429 || type == '/problems/rate-limited';
+  bool get isQuotaExceeded => type == '/problems/quota-exceeded';
+  bool get isLimitExceeded => status == 422 || type == '/problems/limit-exceeded';
   bool get isUnauthorized => status == 401 || type == '/problems/unauthenticated';
   bool get isForbidden => status == 403 || type == '/problems/forbidden';
 
