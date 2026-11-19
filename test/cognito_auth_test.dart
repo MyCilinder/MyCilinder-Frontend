@@ -112,7 +112,7 @@ void main() {
 
     expect(me, {'id': '1'});
     expect(meCalls, 2);
-    expect(await auth.accessToken(), 'nuevo');
+    expect(await auth.accessToken(), 'nugit commit -m "feat: feed search, auth models from the openapi contract and remove old login screen"evo');
   });
 
   // refresh vencido cierra sesion

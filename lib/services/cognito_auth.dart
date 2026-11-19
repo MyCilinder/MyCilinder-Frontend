@@ -3,6 +3,7 @@ import 'dart:convert';
 
 import 'package:flutter/foundation.dart';
 
+import '../models/auth_models.dart';
 import 'api_client.dart';
 import 'api_exception.dart';
 import 'token_storage.dart';
@@ -59,38 +60,41 @@ class CognitoAuth extends ChangeNotifier {
     required String password,
     required String displayName,
   }) async {
-    await _api.post('/auth/register', auth: false, body: {
-      'email': email,
-      'password': password,
-      'displayName': displayName,
-    });
+    final request = RegisterRequest(
+      email: email,
+      password: password,
+      displayName: displayName,
+    );
+    await _api.post('/auth/register', auth: false, body: request.toJson());
   }
 
   // confirmar codigo
   Future<void> confirm({required String email, required String code}) async {
-    await _api.post('/auth/confirm', auth: false, body: {
-      'email': email,
-      'code': code,
-    });
+    final request = ConfirmRequest(email: email, code: code);
+    await _api.post('/auth/confirm', auth: false, body: request.toJson());
   }
 
   // reenviar codigo
   Future<void> resendCode(String email) async {
-    await _api.post('/auth/resend-code', auth: false, body: {'email': email});
+    final request = ResendCodeRequest(email: email);
+    await _api.post('/auth/resend-code', auth: false, body: request.toJson());
   }
 
   // login
   Future<void> login({required String email, required String password}) async {
-    final json = await _api.post('/auth/login', auth: false, body: {
-      'email': email,
-      'password': password,
-    }) as Map<String, dynamic>;
+    final request = LoginRequest(email: email, password: password);
+    final json = await _api.post(
+      '/auth/login',
+      auth: false,
+      body: request.toJson(),
+    ) as Map<String, dynamic>;
+    final tokenSet = TokenSet.fromJson(json);
 
     _tokens = StoredTokens(
-      accessToken: json['accessToken'] as String,
-      idToken: json['idToken'] as String,
-      refreshToken: json['refreshToken'] as String,
-      expiresAt: _expiresAt(json['expiresIn']),
+      accessToken: tokenSet.accessToken,
+      idToken: tokenSet.idToken,
+      refreshToken: tokenSet.refreshToken,
+      expiresAt: _expiresAt(tokenSet.expiresIn),
     );
     _profileName = null;
     await _storage.write(_tokens!);
@@ -116,15 +120,19 @@ class CognitoAuth extends ChangeNotifier {
     if (tokens == null) return false;
 
     try {
-      final json = await _api.post('/auth/refresh', auth: false, body: {
-        'refreshToken': tokens.refreshToken,
-      }) as Map<String, dynamic>;
+      final request = RefreshRequest(refreshToken: tokens.refreshToken);
+      final json = await _api.post(
+        '/auth/refresh',
+        auth: false,
+        body: request.toJson(),
+      ) as Map<String, dynamic>;
+      final refreshed = RefreshedTokenSet.fromJson(json);
 
       _tokens = StoredTokens(
-        accessToken: json['accessToken'] as String,
-        idToken: json['idToken'] as String,
+        accessToken: refreshed.accessToken,
+        idToken: refreshed.idToken,
         refreshToken: tokens.refreshToken,
-        expiresAt: _expiresAt(json['expiresIn']),
+        expiresAt: _expiresAt(refreshed.expiresIn),
       );
       await _storage.write(_tokens!);
       return true;
@@ -141,9 +149,8 @@ class CognitoAuth extends ChangeNotifier {
     if (tokens == null) return;
 
     try {
-      await _api.post('/auth/logout', body: {
-        'refreshToken': tokens.refreshToken,
-      });
+      final request = LogoutRequest(refreshToken: tokens.refreshToken);
+      await _api.post('/auth/logout', body: request.toJson());
     } catch (_) {
       // se cierra igual
     }
@@ -159,8 +166,7 @@ class CognitoAuth extends ChangeNotifier {
   }
 
   // vence un minuto antes
-  DateTime _expiresAt(Object? expiresIn) {
-    final seconds = expiresIn is int ? expiresIn : 3600;
+  DateTime _expiresAt(int seconds) {
     return DateTime.now().add(Duration(seconds: seconds - 60));
   }
 

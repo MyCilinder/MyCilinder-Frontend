@@ -25,6 +25,9 @@ abstract class VideoRepository {
     FeedSort sort = FeedSort.recent,
     String? cursor,
   });
+
+  // buscar con cursor
+  Future<ResultPage<VideoSummary>> search(String query, {String? cursor});
 }
 
 // contra el backend
@@ -40,6 +43,17 @@ class ApiVideoRepository implements VideoRepository {
   }) async {
     final json = await _api.get('/feed', auth: false, query: {
       'sort': sort.apiValue,
+      'limit': '20',
+      'cursor': ?cursor,
+    }) as Map<String, dynamic>;
+    return ResultPage.fromJson(json, VideoSummary.fromJson);
+  }
+
+  @override
+  Future<ResultPage<VideoSummary>> search(String query,
+      {String? cursor}) async {
+    final json = await _api.get('/search', auth: false, query: {
+      'q': query,
       'limit': '20',
       'cursor': ?cursor,
     }) as Map<String, dynamic>;
@@ -115,12 +129,42 @@ class FakeVideoRepository implements VideoRepository {
       sorted.sort((a, b) => b.publishedAt.compareTo(a.publishedAt));
     }
 
-    // cursor es el indice
+    return _page(sorted, cursor);
+  }
+
+  @override
+  Future<ResultPage<VideoSummary>> search(String query,
+      {String? cursor}) async {
+    await Future.delayed(const Duration(milliseconds: 400));
+
+    // todas las palabras en el titulo
+    final words = _plain(query).split(RegExp(r'\s+')).where((w) => w.isNotEmpty);
+    final found = _videos.where((v) {
+      final title = _plain(v.title);
+      return words.every(title.contains);
+    }).toList();
+
+    return _page(found, cursor);
+  }
+
+  // cursor es el indice
+  ResultPage<VideoSummary> _page(List<VideoSummary> all, String? cursor) {
     final start = int.tryParse(cursor ?? '') ?? 0;
-    final end = (start + _pageSize).clamp(0, sorted.length);
+    final end = (start + _pageSize).clamp(0, all.length);
     return ResultPage(
-      items: sorted.sublist(start, end),
-      nextCursor: end < sorted.length ? '$end' : null,
+      items: all.sublist(start.clamp(0, all.length), end),
+      nextCursor: end < all.length ? '$end' : null,
     );
+  }
+
+  // sin acentos ni mayusculas
+  String _plain(String text) {
+    const from = 'áéíóúüñ';
+    const to = 'aeiouun';
+    var result = text.toLowerCase();
+    for (var i = 0; i < from.length; i++) {
+      result = result.replaceAll(from[i], to[i]);
+    }
+    return result;
   }
 }

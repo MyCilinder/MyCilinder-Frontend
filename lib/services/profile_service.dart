@@ -1,3 +1,4 @@
+import '../models/auth_models.dart';
 import '../models/profile.dart';
 import 'api_client.dart';
 import 'cognito_auth.dart';
@@ -21,9 +22,9 @@ class ProfileService {
 
   // cambiar nombre
   Future<MyProfile> updateDisplayName(String displayName) async {
-    final json = await _api.patch('/me', body: {
-      'displayName': displayName,
-    }) as Map<String, dynamic>;
+    final request = UpdateProfileRequest(displayName: displayName);
+    final json =
+        await _api.patch('/me', body: request.toJson()) as Map<String, dynamic>;
     final profile = MyProfile.fromJson(json);
     _auth.setProfileName(profile.displayName);
     return profile;

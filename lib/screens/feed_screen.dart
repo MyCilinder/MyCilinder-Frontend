@@ -1,4 +1,7 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
+import '../models/result_page.dart';
 import '../models/video_summary.dart';
 import '../repositories/video_repository.dart';
 import '../services/api_exception.dart';
@@ -36,10 +39,57 @@ class _FeedScreenState extends State<FeedScreen> {
   // evita respuestas viejas
   int _request = 0;
 
+  // busqueda
+  final _searchController = TextEditingController();
+  Timer? _debounce;
+  String _query = '';
+
+  // buscando o feed
+  bool get _searching => _query.isNotEmpty;
+
   @override
   void initState() {
     super.initState();
     _load();
+  }
+
+  @override
+  void dispose() {
+    _debounce?.cancel();
+    _searchController.dispose();
+    super.dispose();
+  }
+
+  // pedir pagina
+  Future<ResultPage<VideoSummary>> _fetch({String? cursor}) {
+    if (_searching) return _repo.search(_query, cursor: cursor);
+    return _repo.feed(sort: _sort, cursor: cursor);
+  }
+
+  // escribir en la barra
+  void _onSearchChanged(String text) {
+    setState(() {});
+    _debounce?.cancel();
+    _debounce = Timer(
+      const Duration(milliseconds: 400),
+      () => _applySearch(text),
+    );
+  }
+
+  // buscar ya
+  void _applySearch(String text) {
+    _debounce?.cancel();
+    final query = text.trim();
+    if (query == _query) return;
+    setState(() => _query = query);
+    _load();
+  }
+
+  // limpiar busqueda
+  void _clearSearch() {
+    _searchController.clear();
+    FocusScope.of(context).unfocus();
+    _applySearch('');
   }
 
   // primera pagina
@@ -50,7 +100,7 @@ class _FeedScreenState extends State<FeedScreen> {
       _error = null;
     });
     try {
-      final page = await _repo.feed(sort: _sort);
+      final page = await _fetch();
       if (!mounted || request != _request) return;
       setState(() {
         _videos
@@ -75,7 +125,7 @@ class _FeedScreenState extends State<FeedScreen> {
     final request = _request;
     setState(() => _loadingMore = true);
     try {
-      final page = await _repo.feed(sort: _sort, cursor: _cursor);
+      final page = await _fetch(cursor: _cursor);
       if (!mounted || request != _request) return;
       setState(() {
         _videos.addAll(page.items);
@@ -181,12 +231,28 @@ class _FeedScreenState extends State<FeedScreen> {
                   child: Padding(
                     padding: const EdgeInsets.fromLTRB(16, 0, 16, 14),
                     child: TextField(
+                      controller: _searchController,
+                      maxLength: 200,
+                      textInputAction: TextInputAction.search,
+                      onChanged: _onSearchChanged,
+                      onSubmitted: _applySearch,
                       style: const TextStyle(color: Color(0xFF1E1E1E)),
                       decoration: InputDecoration(
                         hintText: 'Buscar en MyCilinder',
                         hintStyle: const TextStyle(color: Color(0xFF7A746B)),
+                        counterText: '',
                         prefixIcon: const Icon(Icons.search,
                             color: Color(0xFF7A746B)),
+
+                        // boton limpiar
+                        suffixIcon: _searchController.text.isEmpty
+                            ? null
+                            : IconButton(
+                                onPressed: _clearSearch,
+                                icon: const Icon(Icons.close_rounded,
+                                    color: Color(0xFF7A746B)),
+                                tooltip: 'Limpiar',
+                              ),
                         filled: true,
                         fillColor: Color(0xFFEAE4D9),
                         isDense: true,
@@ -207,22 +273,31 @@ class _FeedScreenState extends State<FeedScreen> {
                   ),
                 ),
 
-                // chips de orden
+                // chips de orden o titulo de busqueda
                 SliverToBoxAdapter(
                   child: Padding(
                     padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
-                    child: Row(
-                      children: [
-                        for (final sort in FeedSort.values) ...[
-                          _SortChip(
-                            label: sort.label,
-                            selected: sort == _sort,
-                            onTap: () => _changeSort(sort),
+                    child: _searching
+                        ? Text(
+                            'Resultados para "$_query"',
+                            style: const TextStyle(
+                              fontSize: 15,
+                              fontWeight: FontWeight.w600,
+                              color: Color(0xFF1E1E1E),
+                            ),
+                          )
+                        : Row(
+                            children: [
+                              for (final sort in FeedSort.values) ...[
+                                _SortChip(
+                                  label: sort.label,
+                                  selected: sort == _sort,
+                                  onTap: () => _changeSort(sort),
+                                ),
+                                const SizedBox(width: 8),
+                              ],
+                            ],
                           ),
-                          const SizedBox(width: 8),
-                        ],
-                      ],
-                    ),
                   ),
                 ),
 
@@ -248,11 +323,18 @@ class _FeedScreenState extends State<FeedScreen> {
 
                 // vacio
                 else if (_videos.isEmpty)
-                  const SliverToBoxAdapter(
-                    child: _FeedMessage(
-                      icon: Icons.video_library_outlined,
-                      text: 'Todavía no hay videos.',
-                    ),
+                  SliverToBoxAdapter(
+                    child: _searching
+                        ? _FeedMessage(
+                            icon: Icons.search_off_rounded,
+                            text: 'Sin resultados para "$_query".',
+                            action: 'Ver todos los videos',
+                            onAction: _clearSearch,
+                          )
+                        : const _FeedMessage(
+                            icon: Icons.video_library_outlined,
+                            text: 'Todavía no hay videos.',
+                          ),
                   )
 
                 // lista de videos
