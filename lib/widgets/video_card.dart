@@ -42,7 +42,11 @@ class VideoCard extends StatelessWidget {
       onTap: () {
         Navigator.push(
           context,
-          MaterialPageRoute(builder: (_) => const PlayVideoScreen()),
+          MaterialPageRoute(
+            builder: (_) => videoId != null
+                ? PlayVideoScreen(videoId: videoId!)
+                : const PlayVideoScreen(),
+          ),
         );
       },
       child: Padding(
